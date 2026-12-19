@@ -64,3 +64,11 @@ fn the_page_loads_nothing_from_other_sites_and_does_not_give_legal_advice() {
 fn robots_allows_crawling() {
     assert!(robots_txt().contains("Allow: /"));
 }
+
+#[test]
+fn the_page_carries_the_search_console_verification_tag() {
+    let html = page();
+    assert!(html.contains(
+        r#"<meta name="google-site-verification" content="V7zx-73fMhHhBW0CNuBRXIUAEJNjrvr_LFVbdT-txaQ" />"#
+    ));
+}
