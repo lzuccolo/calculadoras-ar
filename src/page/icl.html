@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de actualización de alquiler por ICL | Índice para Contratos de Locación</title>
+<meta name="description" content="Calculá cuánto queda tu alquiler al actualizarlo por ICL, el Índice para Contratos de Locación del BCRA. Datos oficiales del BCRA; último valor publicado: {{LAST_DATE}}.">
+<style>
+body{font-family:system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}
+form{display:grid;gap:.75rem;margin:1.5rem 0}
+label{display:grid;gap:.25rem;font-weight:600}
+input,button{font:inherit;padding:.5rem}
+button{cursor:pointer}
+#result{padding:1rem;border:1px solid #888;border-radius:.5rem}
+#result[hidden]{display:none}
+.big{font-size:1.6rem;font-weight:700}
+.note{color:#555;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Calculadora de actualización de alquiler por ICL</h1>
+<p>Ingresá el alquiler actual, la fecha de inicio del contrato (o de la última actualización) y la fecha a la que querés actualizarlo. El resultado usa los valores diarios del ICL publicados por el Banco Central.</p>
+
+<form id="calc">
+<label>Alquiler actual (en pesos)
+<input id="rent" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="100000"></label>
+<label>Fecha de inicio o de la última actualización
+<input id="start" type="date" min="{{FIRST_ISO}}" max="{{LAST_ISO}}" required></label>
+<label>Fecha de la actualización
+<input id="end" type="date" min="{{FIRST_ISO}}" max="{{LAST_ISO}}" required></label>
+<button type="submit">Calcular</button>
+</form>
+
+<section id="result" hidden aria-live="polite">
+<p>Nuevo alquiler</p>
+<p class="big" id="out-rent"></p>
+<p id="out-detail"></p>
+</section>
+<p id="error" role="alert"></p>
+
+<h2>Cómo se calcula</h2>
+<p>El alquiler actualizado es el alquiler actual multiplicado por el valor del ICL en la fecha de actualización y dividido por el valor del ICL en la fecha de inicio. Si no hay un valor publicado para una fecha, se usa el último anterior.</p>
+<p>Ejemplo: un alquiler de {{EXAMPLE_RENT}} con el ICL del {{FIRST_DATE}} equivale a {{EXAMPLE_NEW}} con el ICL del {{LAST_DATE}}.</p>
+
+<h2>Qué es el ICL</h2>
+<p>El Índice para Contratos de Locación (ICL) lo elabora y publica el Banco Central de la República Argentina. Combina la evolución de los precios y de los salarios, y tiene como base 1 al 30 de junio de 2020. El BCRA publica el índice con anticipación. El último valor publicado corresponde al {{LAST_DATE}} y es {{LAST_VALUE}}.</p>
+
+<h2>Importante</h2>
+<p class="note">El resultado es orientativo. Cada contrato define qué índice se usa, con qué periodicidad se actualiza y desde qué fecha. Verificá lo que dice el tuyo y, si hay dudas, consultá con un profesional. Esta página no es un servicio oficial.</p>
+
+<p class="note">Fuente: Banco Central de la República Argentina, serie "Índice para Contratos de Locación". Página generada el {{GENERATED}}.</p>
+</main>
+<script>
+const ICL = {{DATA}};
+function indexAt(iso) {
+  let lo = 0, hi = ICL.length - 1, found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (ICL[mid][0] <= iso) { found = mid; lo = mid + 1; } else { hi = mid - 1; }
+  }
+  return found;
+}
+const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+const pct = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+document.getElementById("calc").addEventListener("submit", (event) => {
+  event.preventDefault();
+  calculate();
+});
+function calculate() {
+  const rent = parseFloat(document.getElementById("rent").value);
+  const start = document.getElementById("start").value;
+  const end = document.getElementById("end").value;
+  const error = document.getElementById("error");
+  const result = document.getElementById("result");
+  error.textContent = "";
+  result.hidden = true;
+  if (!(rent > 0)) { error.textContent = "Ingresá un alquiler mayor a cero."; return; }
+  if (end < start) { error.textContent = "La fecha de actualización no puede ser anterior a la de inicio."; return; }
+  const a = indexAt(start), b = indexAt(end);
+  if (a < 0 || b < 0) { error.textContent = "No hay valor del ICL para esas fechas."; return; }
+  const factor = ICL[b][1] / ICL[a][1];
+  document.getElementById("out-rent").textContent = money.format(Math.round(rent * factor * 100) / 100);
+  document.getElementById("out-detail").textContent =
+    "Aumento: " + pct.format((factor - 1) * 100) + " %. ICL inicial " + ICL[a][1].toFixed(2) +
+    " (" + ICL[a][0] + "), ICL final " + ICL[b][1].toFixed(2) + " (" + ICL[b][0] + ").";
+  result.hidden = false;
+}
+</script>
+</body>
+</html>
