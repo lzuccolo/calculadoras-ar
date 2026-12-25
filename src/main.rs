@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use ar_calculators::bcra::fetch_icl;
 use ar_calculators::error::Result;
-use ar_calculators::page::{render_icl_page, robots_txt};
+use ar_calculators::page::{render_icl_page, robots_txt, sitemap_xml};
 use ar_calculators::series::parse_icl;
 use chrono::{Days, FixedOffset, Utc};
 
@@ -31,6 +31,7 @@ async fn run(out: PathBuf) -> Result<()> {
     tokio::fs::create_dir_all(&out).await?;
     tokio::fs::write(out.join("index.html"), html).await?;
     tokio::fs::write(out.join("robots.txt"), robots_txt()).await?;
+    tokio::fs::write(out.join("sitemap.xml"), sitemap_xml(today)).await?;
     println!(
         "wrote {} ICL values up to {} to {}",
         series.len(),

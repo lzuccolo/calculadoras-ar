@@ -7,8 +7,20 @@ const TEMPLATE: &str = include_str!("page/icl.html");
 
 const EXAMPLE_RENT: f64 = 100_000.0;
 
-pub fn robots_txt() -> &'static str {
-    "User-agent: *\nAllow: /\n"
+const SITE_URL: &str = "https://lzuccolo.github.io/calculadoras-ar/";
+
+pub fn robots_txt() -> String {
+    format!("User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n")
+}
+
+/// Sitemap with the single calculator page; `lastmod` is the generation date.
+pub fn sitemap_xml(today: NaiveDate) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  \
+<url>\n    <loc>{SITE_URL}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n</urlset>\n",
+        today.format("%Y-%m-%d")
+    )
 }
 
 /// Argentine money format: `$3.919.000,00`.

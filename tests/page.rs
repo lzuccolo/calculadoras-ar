@@ -1,6 +1,6 @@
 use chrono::NaiveDate;
 
-use ar_calculators::page::{render_icl_page, robots_txt};
+use ar_calculators::page::{render_icl_page, robots_txt, sitemap_xml};
 use ar_calculators::series::parse_icl;
 
 const FIXTURE: &str = include_str!("fixtures/icl.json");
@@ -63,6 +63,20 @@ fn the_page_loads_nothing_from_other_sites_and_does_not_give_legal_advice() {
 #[test]
 fn robots_allows_crawling() {
     assert!(robots_txt().contains("Allow: /"));
+}
+
+#[test]
+fn sitemap_lists_the_page_with_its_last_modification_date() {
+    let xml = sitemap_xml(NaiveDate::from_ymd_opt(2026, 12, 25).unwrap());
+    assert!(xml.contains("<loc>https://lzuccolo.github.io/calculadoras-ar/</loc>"));
+    assert!(xml.contains("<lastmod>2026-12-25</lastmod>"));
+}
+
+#[test]
+fn robots_points_to_the_sitemap() {
+    assert!(
+        robots_txt().contains("Sitemap: https://lzuccolo.github.io/calculadoras-ar/sitemap.xml")
+    );
 }
 
 #[test]
