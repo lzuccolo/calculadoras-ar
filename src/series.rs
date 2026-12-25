@@ -96,6 +96,11 @@ struct Point {
 
 /// Reads a BCRA `estadisticas/v4.0/monetarias/40` response.
 pub fn parse_icl(body: &str) -> Result<IclSeries> {
+    IclSeries::from_points(parse_points(body)?)
+}
+
+/// Reads the dated values of any BCRA `monetarias` variable, refusing truncated responses.
+pub(crate) fn parse_points(body: &str) -> Result<Vec<(NaiveDate, f64)>> {
     let response: Response = serde_json::from_str(body)?;
     if response.status != 200 {
         return Err(Error::BadStatus {
@@ -117,13 +122,12 @@ pub fn parse_icl(body: &str) -> Result<IclSeries> {
             got: detail.len(),
         });
     }
-    let points = detail
+    detail
         .into_iter()
         .map(|point| {
             let date = NaiveDate::parse_from_str(&point.fecha, "%Y-%m-%d")
                 .map_err(|_| Error::BadDate(point.fecha.clone()))?;
             Ok((date, point.valor))
         })
-        .collect::<Result<Vec<_>>>()?;
-    IclSeries::from_points(points)
+        .collect()
 }

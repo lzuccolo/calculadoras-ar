@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use ar_calculators::bcra::fetch_icl;
+use ar_calculators::bcra::{fetch_icl, fetch_inflation};
 use ar_calculators::error::Result;
-use ar_calculators::page::{render_icl_page, robots_txt, sitemap_xml};
+use ar_calculators::inflation::parse_inflation;
+use ar_calculators::page::{render_icl_page, render_inflation_page, robots_txt, sitemap_xml};
 use ar_calculators::series::parse_icl;
 use chrono::{Days, FixedOffset, Utc};
 
@@ -27,15 +28,21 @@ async fn run(out: PathBuf) -> Result<()> {
     let today = Utc::now().with_timezone(&argentina).date_naive();
     let until = today.checked_add_days(Days::new(60)).unwrap_or(today);
     let series = parse_icl(&fetch_icl(until).await?)?;
+    let inflation = parse_inflation(&fetch_inflation(today).await?)?;
     let html = render_icl_page(&series, today);
-    tokio::fs::create_dir_all(&out).await?;
+    let inflation_html = render_inflation_page(&inflation, today);
+    let inflation_dir = out.join("ajuste-por-inflacion");
+    tokio::fs::create_dir_all(&inflation_dir).await?;
     tokio::fs::write(out.join("index.html"), html).await?;
+    tokio::fs::write(inflation_dir.join("index.html"), inflation_html).await?;
     tokio::fs::write(out.join("robots.txt"), robots_txt()).await?;
     tokio::fs::write(out.join("sitemap.xml"), sitemap_xml(today)).await?;
     println!(
-        "wrote {} ICL values up to {} to {}",
+        "wrote {} ICL values up to {} and {} inflation months up to {} to {}",
         series.len(),
         series.last().0,
+        inflation.len(),
+        inflation.last().0,
         out.display()
     );
     Ok(())

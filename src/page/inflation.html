@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de actualización por inflación (IPC mensual) | Alquileres, cuotas y sueldos</title>
+<meta name="description" content="Calculá cuánto vale hoy un monto de hace meses o años ajustado por la inflación mensual en Argentina. Datos oficiales del BCRA; último mes publicado: {{LAST_MONTH}}.">
+<link rel="canonical" href="{{CANONICAL}}">
+<style>
+body{font-family:system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}
+form{display:grid;gap:.75rem;margin:1.5rem 0}
+label{display:grid;gap:.25rem;font-weight:600}
+input,button{font:inherit;padding:.5rem}
+button{cursor:pointer}
+#result{padding:1rem;border:1px solid #888;border-radius:.5rem}
+#result[hidden]{display:none}
+.big{font-size:1.6rem;font-weight:700}
+.note{color:#555;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Calculadora de actualización por inflación</h1>
+<p>Ingresá un monto, el mes de origen y el mes hasta el que querés actualizarlo. El resultado acumula las variaciones mensuales de precios publicadas por el Banco Central.</p>
+
+<form id="calc">
+<label>Monto (en pesos)
+<input id="amount" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="100000"></label>
+<label>Mes de origen
+<input id="start" type="month" min="{{FIRST_MONTH_ISO}}" max="{{LAST_MONTH_ISO}}" required></label>
+<label>Mes de actualización
+<input id="end" type="month" min="{{FIRST_MONTH_ISO}}" max="{{LAST_MONTH_ISO}}" required></label>
+<button type="submit">Calcular</button>
+</form>
+
+<section id="result" hidden aria-live="polite">
+<p>Monto actualizado</p>
+<p class="big" id="out-amount"></p>
+<p id="out-detail"></p>
+</section>
+<p id="error" role="alert"></p>
+
+<h2>Cómo se calcula</h2>
+<p>Se multiplican las variaciones mensuales de los meses posteriores al mes de origen, hasta el mes de actualización inclusive. Cada variación se compone con la anterior: una inflación de 10 % seguida de otra de 10 % da 21 %, no 20 %. Si el mes de origen y el de actualización son el mismo, el monto no cambia.</p>
+<p>Ejemplo: {{EXAMPLE_AMOUNT}} de {{FIRST_MONTH_NAME}} equivalen a {{EXAMPLE_NEW}} en {{LAST_MONTH_NAME}}, acumulando las {{EXAMPLE_MONTHS}} variaciones mensuales intermedias. El aumento total es de {{EXAMPLE_PERCENT}} %.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿De dónde salen los datos?</h3>
+<p>De la serie "Inflación mensual" del Banco Central de la República Argentina. El último mes publicado es {{LAST_MONTH_NAME}}, con una variación de {{LAST_VALUE}} %.</p>
+<h3>¿Sirve para actualizar un alquiler?</h3>
+<p>Sirve si tu contrato se actualiza por inflación. Muchos contratos usan en cambio el ICL, que combina precios y salarios: tenés la <a href="../">calculadora de alquiler por ICL</a>.</p>
+<h3>¿Por qué no incluye el mes de origen?</h3>
+<p>Porque el precio del mes de origen ya refleja la inflación de ese mes. Solo se acumula lo que pasó después.</p>
+<h3>¿Y si todavía no se publicó el último mes?</h3>
+<p>El calculador solo llega al último mes publicado. La inflación de un mes se informa después de que termina.</p>
+
+<h2>Importante</h2>
+<p class="note">El resultado es orientativo. Cada contrato o acuerdo define qué índice se usa, con qué periodicidad se actualiza y desde qué fecha. Verificá lo que dice el tuyo y, si hay dudas, consultá con un profesional. Esta página no es un servicio oficial.</p>
+
+<p class="note">Fuente: Banco Central de la República Argentina, serie "Inflación mensual". Página generada el {{GENERATED}}.</p>
+<p class="note"><a href="../">Calculadora de alquiler por ICL</a></p>
+</main>
+<script>
+const INFLATION = {{DATA}};
+const BY_MONTH = new Map(INFLATION);
+const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+const pct = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+document.getElementById("calc").addEventListener("submit", (event) => {
+  event.preventDefault();
+  calculate();
+});
+function nextMonth(ym) {
+  const [y, m] = ym.split("-").map(Number);
+  return m === 12 ? (y + 1) + "-01" : y + "-" + String(m + 1).padStart(2, "0");
+}
+function calculate() {
+  const amount = parseFloat(document.getElementById("amount").value);
+  const start = document.getElementById("start").value;
+  const end = document.getElementById("end").value;
+  const error = document.getElementById("error");
+  const result = document.getElementById("result");
+  error.textContent = "";
+  result.hidden = true;
+  if (!(amount > 0)) { error.textContent = "Ingresá un monto mayor a cero."; return; }
+  if (!start || !end) { error.textContent = "Elegí los dos meses."; return; }
+  if (end < start) { error.textContent = "El mes de actualización no puede ser anterior al de origen."; return; }
+  let factor = 1, months = 0, month = start;
+  while (month < end) {
+    month = nextMonth(month);
+    if (!BY_MONTH.has(month)) { error.textContent = "No hay dato publicado para " + month + "."; return; }
+    factor *= 1 + BY_MONTH.get(month) / 100;
+    months++;
+  }
+  document.getElementById("out-amount").textContent = money.format(Math.round(amount * factor * 100) / 100);
+  document.getElementById("out-detail").textContent =
+    "Aumento: " + pct.format((factor - 1) * 100) + " % acumulado en " + months + (months === 1 ? " mes." : " meses.");
+  result.hidden = false;
+}
+</script>
+</body>
+</html>
